@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: farmshift-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
