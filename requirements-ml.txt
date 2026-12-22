@@ -1,0 +1,5 @@
+# Optional dependencies for the retained legacy ML scripts under ml/
+# (not required to run the live Flask app).
+pandas==2.2.3
+scikit-learn==1.8.0
+joblib==1.5.3

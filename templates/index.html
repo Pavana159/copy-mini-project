@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FarmShift AI | Crop recommendation from NASA data</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 29V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M16 16c-5 0-8-3-8-8 5 0 8 3 8 8Zm0 6c5 0 8-3 8-8-5 0-8 3-8 8Z" fill="currentColor"/>
+      </svg>
+      FarmShift AI
+    </a>
+    <span class="source-tag">Climate-Smart Crop Rotation</span>
+  </header>
+
+  <main id="top">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Find the crop your field is ready for</h1>
+        <p class="lead">
+          Compare Indian crop options using NASA POWER weather, farm location, soil, water and crop history.
+        </p>
+        <a class="btn btn-lime" href="#analyze">Start analysis</a>
+        <ul class="hero-facts">
+          <li>NASA weather data</li>
+          <li>India-aware crop ranking</li>
+          <li>Soil Health Card scan</li>
+        </ul>
+      </div>
+
+      <!-- Pure CSS 3D field -->
+      <div class="scene" aria-hidden="true">
+        <div class="earth"></div>
+        <div class="float-chip chip-ph">Soil pH 6.5</div>
+        <div class="float-chip chip-temp">27.4 °C</div>
+        <div class="field">
+          <div class="slab">
+            <i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i>
+            <i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i>
+          </div>
+          <div class="tiles">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ============ FARMER FORM ============ -->
+    <section class="analyze" id="analyze">
+      <div class="section-head">
+        <h2>Tell us about your field</h2>
+        <p>Five short parts. Everything runs when you press the button at the end.</p>
+      </div>
+
+      <form id="farmerForm" class="form-grid">
+
+        <!-- 1. LOCATION -->
+        <section class="card">
+          <div class="card-head"><span class="num">1</span><h3>Farm location</h3></div>
+          <p class="hint">Detect your farmland location using GPS. State/district lookup is attempted automatically; you can also enter them manually. GPS is used to retrieve NASA POWER data and identify the region.</p>
+          <button type="button" id="locationBtn" class="btn btn-lime">Detect My Location</button>
+          <dl class="coords">
+            <div><dt>Latitude</dt><dd id="latitude">--</dd></div>
+            <div><dt>Longitude</dt><dd id="longitude">--</dd></div>
+          </dl>
+          <p id="locationStatus" class="status" role="status">Location not detected</p>
+        </section>
+
+        <!-- 2. FARM DETAILS -->
+        <section class="card">
+          <div class="card-head"><span class="num">2</span><h3>Farmland information</h3></div>
+          <div class="fields two">
+            <div class="field-box">
+              <label for="landArea">Land area (acres)</label>
+              <input type="number" id="landArea" min="0.01" step="0.01" placeholder="Example: 2" required>
+            </div>
+            <div class="field-box">
+              <label for="soilType">Soil type</label>
+              <select id="soilType" required>
+                <option value="" disabled selected>Select soil type</option>
+                <option value="Sandy">Sandy</option>
+                <option value="Clay">Clay</option>
+                <option value="Silty">Silty</option>
+                <option value="Loamy">Loamy</option>
+                <option value="Clay Loam">Clay Loam</option>
+                <option value="Sandy Loam">Sandy Loam</option>
+                <option value="Red">Red</option>
+                <option value="Black">Black</option>
+                <option value="Alluvial">Alluvial</option>
+                <option value="Laterite">Laterite</option>
+                <option value="Don't know">Don't know</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <label for="stateName">State (optional)</label>
+              <input type="text" id="stateName" list="stateOptions" placeholder="Example: Karnataka" autocomplete="off">
+              <datalist id="stateOptions">
+                {% for state_option in states | default([]) %}
+                <option value="{{ state_option }}"></option>
+                {% endfor %}
+              </datalist>
+            </div>
+            <div class="field-box">
+              <label for="districtName">District (optional)</label>
+              <input type="text" id="districtName" placeholder="Example: Shivamogga">
+            </div>
+            <div class="field-box">
+              <label for="waterAvailability">Water availability</label>
+              <select id="waterAvailability" required>
+                <option value="" disabled selected>Select water source</option>
+                <option value="Rainfed">Rainfed (only rainfall)</option>
+                <option value="Limited Irrigation">Limited irrigation</option>
+                <option value="Moderate Irrigation">Moderate irrigation</option>
+                <option value="Good Irrigation">Good irrigation</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <label for="season">Season</label>
+              <select id="season" required>
+                <option value="Not sure" selected>Auto detect from date</option>
+                <option value="Kharif">Kharif</option>
+                <option value="Rabi">Rabi</option>
+                <option value="Zaid">Zaid</option>
+                <option value="Year-round">Year-round</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SOIL -->
+        <section class="card span-2">
+          <div class="card-head"><span class="num">3</span><h3>Soil information</h3></div>
+
+          <fieldset class="segmented">
+            <legend class="sr-only">How do you want to give soil values?</legend>
+            <label>
+              <input type="radio" name="soilMethod" value="manual" checked>
+              <span>Type the values</span>
+            </label>
+            <label>
+              <input type="radio" name="soilMethod" value="upload">
+              <span>Scan a Soil Health Card</span>
+            </label>
+          </fieldset>
+
+          <!-- Manual entry -->
+          <div id="manualSoilSection">
+            <div class="fields four">
+              <div class="field-box">
+                <label for="nitrogen">Nitrogen (N)</label>
+                <input type="number" id="nitrogen" step="any" min="0" placeholder="e.g. 90">
+              </div>
+              <div class="field-box">
+                <label for="phosphorus">Phosphorus (P)</label>
+                <input type="number" id="phosphorus" step="any" min="0" placeholder="e.g. 42">
+              </div>
+              <div class="field-box">
+                <label for="potassium">Potassium (K)</label>
+                <input type="number" id="potassium" step="any" min="0" placeholder="e.g. 43">
+              </div>
+              <div class="field-box">
+                <label for="soilPH">Soil pH</label>
+                <input type="number" id="soilPH" step="any" min="0" max="14" placeholder="e.g. 6.5">
+              </div>
+            </div>
+          </div>
+
+          <!-- Soil Health Card upload -->
+          <div id="soilUploadSection">
+            <label class="dropzone" for="soilCardImage">
+              <input type="file" id="soilCardImage" accept="image/*">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <strong>Drop your Soil Health Card photo here</strong>
+              <span>or tap to choose a file. JPG or PNG, up to 5 MB.</span>
+            </label>
+
+            <div id="soilImagePreview">
+              <img id="previewImage" alt="Preview of the uploaded Soil Health Card">
+            </div>
+
+            <div class="extract-row">
+              <button type="button" id="extractSoilBtn" class="btn btn-ghost">Extract Soil Details</button>
+              <p id="ocrStatus" class="status" role="status"></p>
+            </div>
+
+            <p class="hint">Check the values below and fix any the scan got wrong.</p>
+            <div class="fields four">
+              <div class="field-box">
+                <label for="extractedNitrogen">Nitrogen (N)</label>
+                <input type="number" id="extractedNitrogen" step="any" min="0">
+              </div>
+              <div class="field-box">
+                <label for="extractedPhosphorus">Phosphorus (P)</label>
+                <input type="number" id="extractedPhosphorus" step="any" min="0">
+              </div>
+              <div class="field-box">
+                <label for="extractedPotassium">Potassium (K)</label>
+                <input type="number" id="extractedPotassium" step="any" min="0">
+              </div>
+              <div class="field-box">
+                <label for="extractedPH">Soil pH</label>
+                <input type="number" id="extractedPH" step="any" min="0" max="14">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. CROP HISTORY -->
+        <section class="card">
+          <div class="card-head"><span class="num">4</span><h3>Crop information</h3></div>
+          <div class="fields">
+            <div class="field-box">
+              <label for="currentCrop">Currently cultivating crop</label>
+              <input type="text" id="currentCrop" placeholder="Example: Rice" required>
+            </div>
+            <div class="fields three">
+              <div class="field-box">
+                <label for="previousCrop1">Previous season 1</label>
+                <input type="text" id="previousCrop1" placeholder="e.g. Rice">
+              </div>
+              <div class="field-box">
+                <label for="previousCrop2">Previous season 2</label>
+                <input type="text" id="previousCrop2" placeholder="e.g. Maize">
+              </div>
+              <div class="field-box">
+                <label for="previousCrop3">Previous season 3</label>
+                <input type="text" id="previousCrop3" placeholder="e.g. Groundnut">
+              </div>
+              <div class="field-box">
+                <label for="previousCrop4">Previous season 4</label>
+                <input type="text" id="previousCrop4" placeholder="e.g. Ragi">
+              </div>
+              <div class="field-box">
+                <label for="previousCrop5">Previous season 5</label>
+                <input type="text" id="previousCrop5" placeholder="e.g. Maize">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PRIORITIES -->
+        <section class="card">
+          <div class="card-head"><span class="num">5</span><h3>Your farming priorities</h3></div>
+          <fieldset class="chips">
+            <legend class="hint">Select what matters most to you (at least one).</legend>
+            <label class="chip"><input type="checkbox" name="priority" value="Improve Soil Health"><span>Improve Soil Health</span></label>
+            <label class="chip"><input type="checkbox" name="priority" value="Save Water"><span>Save Water</span></label>
+            <label class="chip"><input type="checkbox" name="priority" value="Increase Crop Yield"><span>Increase Crop Yield</span></label>
+            <label class="chip"><input type="checkbox" name="priority" value="Reduce Farming Risks"><span>Reduce Farming Risks</span></label>
+            <label class="chip"><input type="checkbox" name="priority" value="Adapt to Climate Change"><span>Adapt to Climate Change</span></label>
+          </fieldset>
+        </section>
+
+        <!-- SUBMIT -->
+        <div class="submit-row span-2">
+          <button type="submit" id="submitBtn" class="btn btn-lime btn-big">Submit Farmer Information</button>
+          <p id="message" class="status status-big" role="status"></p>
+        </div>
+      </form>
+    </section>
+
+
+    <!-- ============ RESULTS ============ -->
+    <section class="results" id="recommendationSection">
+      <div class="section-head">
+        <h2>Your recommendation</h2>
+        <p id="recommendationStatus" class="status-line" role="status"></p>
+      </div>
+
+      <div class="results-grid">
+
+        <!-- Hero result -->
+        <article class="card crop-card span-2">
+          <svg class="crop-icon" viewBox="0 0 120 140" aria-hidden="true">
+            <ellipse cx="60" cy="128" rx="38" ry="8" fill="rgba(0,0,0,.35)"/>
+            <path d="M60 126V30" stroke="#65a30d" stroke-width="5" stroke-linecap="round"/>
+            <g fill="#facc15" stroke="#a16207" stroke-width="1">
+              <ellipse cx="60" cy="18" rx="6" ry="14"/>
+              <ellipse cx="45" cy="44" rx="16" ry="6" transform="rotate(-32 45 44)"/>
+              <ellipse cx="75" cy="44" rx="16" ry="6" transform="rotate(32 75 44)"/>
+              <ellipse cx="45" cy="66" rx="16" ry="6" transform="rotate(-32 45 66)"/>
+              <ellipse cx="75" cy="66" rx="16" ry="6" transform="rotate(32 75 66)"/>
+              <ellipse cx="45" cy="88" rx="16" ry="6" transform="rotate(-32 45 88)"/>
+              <ellipse cx="75" cy="88" rx="16" ry="6" transform="rotate(32 75 88)"/>
+            </g>
+          </svg>
+          <div>
+            <p class="eyebrow-plain">Best crop for your field</p>
+            <p id="recommendedCrop" class="crop-name">--</p>
+            <p class="hint">Other suitable options (screening scores, not probabilities or yield predictions)</p>
+            <ol id="cropSuggestions" class="insights"></ol>
+            <p id="modelWarning" class="status-line" role="status"></p>
+          </div>
+        </article>
+
+        <!-- Soil -->
+        <article class="card">
+          <h3>Soil nutrients</h3>
+          <dl class="stat-list">
+            <div><dt>Nitrogen (N)</dt><dd id="dashNitrogen">--</dd></div>
+            <div><dt>Phosphorus (P)</dt><dd id="dashPhosphorus">--</dd></div>
+            <div><dt>Potassium (K)</dt><dd id="dashPotassium">--</dd></div>
+            <div><dt>Soil pH</dt><dd id="dashPH">--</dd></div>
+          </dl>
+        </article>
+
+        <!-- Weather -->
+        <article class="card">
+          <h3>Weather at your farm</h3>
+          <dl class="stat-list">
+            <div><dt>Average temperature</dt><dd id="dashTemperature">--</dd></div>
+            <div><dt>Average humidity</dt><dd id="dashHumidity">--</dd></div>
+            <div><dt>Rainfall (30 days)</dt><dd id="dashRainfall">--</dd></div>
+            <div><dt>Solar radiation</dt><dd id="dashSolar">--</dd></div>
+            <div><dt>Wind speed</dt><dd id="dashWind">--</dd></div>
+            <div><dt>Observation window</dt><dd id="dashPeriod">--</dd></div>
+          </dl>
+        </article>
+
+        <!-- Farm info -->
+        <article class="card">
+          <h3>Farm details</h3>
+          <dl class="stat-list">
+            <div><dt>Region</dt><dd id="dashRegion">--</dd></div>
+            <div><dt>Land area</dt><dd id="dashLandArea">--</dd></div>
+            <div><dt>Soil type</dt><dd id="dashSoilType">--</dd></div>
+            <div><dt>Water availability</dt><dd id="dashWater">--</dd></div>
+            <div><dt>Season</dt><dd id="dashSeason">--</dd></div>
+          </dl>
+        </article>
+
+        <!-- AI explanation -->
+        <article class="card">
+          <h3>Why this crop?</h3>
+          <p id="aiExplanation" class="prose">--</p>
+        </article>
+
+        <!-- Rotation -->
+        <article class="card span-3">
+          <h3>Crop rotation check</h3>
+          <p id="rotationStatus" class="status-line">Waiting for crop rotation analysis...</p>
+          <dl class="stat-list inline">
+            <div><dt>Current crop</dt><dd id="rotationCurrentCrop">--</dd></div>
+            <div><dt>Previous crops</dt><dd id="rotationPreviousCrops">--</dd></div>
+          </dl>
+          <ul id="rotationInsights" class="insights"></ul>
+        </article>
+
+        <!-- Raw JSON -->
+        <details class="card raw span-3">
+          <summary>Raw JSON result</summary>
+          <pre id="result"></pre>
+        </details>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>FarmShift AI &copy; 2026 | Smart Agriculture. Weather data from NASA POWER.</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+crop,seasons,states_common,temperature_c_min,temperature_c_max,humidity_pct_min,humidity_pct_max,recent_30day_rainfall_mm_min,recent_30day_rainfall_mm_max,soil_ph_min,soil_ph_max,soil_types,water_level_required,crop_family,n_min,n_max,p_min,p_max,k_min,k_max
+rice,Kharif;Rabi,Andhra Pradesh;Assam;Bihar;Chhattisgarh;Goa;Gujarat;Haryana;Jharkhand;Karnataka;Kerala;Madhya Pradesh;Maharashtra;Odisha;Punjab;Tamil Nadu;Telangana;Uttar Pradesh;West Bengal,20,35,50,100,80,450,5.0,7.5,Clay;Clay Loam;Loamy;Silty,3,cereal,40,140,15,80,15,100
+maize,Kharif;Rabi;Zaid,Andhra Pradesh;Bihar;Gujarat;Haryana;Karnataka;Madhya Pradesh;Maharashtra;Rajasthan;Telangana;Uttar Pradesh;West Bengal,18,35,30,90,40,250,5.5,7.5,Loamy;Sandy Loam;Clay Loam,2,cereal,40,140,15,80,15,100
+ragi,Kharif,Karnataka;Tamil Nadu;Andhra Pradesh;Telangana;Maharashtra;Odisha,18,32,30,85,30,180,5.0,7.5,Sandy Loam;Loamy;Red,1,millet,20,100,10,60,10,80
+jowar,Kharif;Rabi,Karnataka;Maharashtra;Madhya Pradesh;Rajasthan;Telangana;Andhra Pradesh;Gujarat,20,35,20,75,25,150,5.5,8.0,Loamy;Clay;Clay Loam;Black,1,millet,20,100,10,60,10,80
+bajra,Kharif,Rajasthan;Gujarat;Haryana;Maharashtra;Uttar Pradesh;Karnataka,25,38,15,70,15,120,5.5,8.5,Sandy;Sandy Loam;Loamy,1,millet,20,100,10,60,10,80
+wheat,Rabi,Punjab;Haryana;Uttar Pradesh;Madhya Pradesh;Rajasthan;Bihar;Gujarat;Maharashtra,10,25,20,75,10,100,6.0,8.0,Loamy;Clay Loam;Silty,3,cereal,40,140,15,80,15,100
+chickpea,Rabi,Madhya Pradesh;Maharashtra;Rajasthan;Uttar Pradesh;Karnataka;Andhra Pradesh;Telangana;Gujarat,15,30,20,70,5,80,6.0,8.0,Loamy;Sandy Loam;Clay;Black,1,legume,10,80,15,80,15,100
+pigeonpea,Kharif,Maharashtra;Karnataka;Madhya Pradesh;Uttar Pradesh;Gujarat;Telangana;Andhra Pradesh,20,35,30,85,30,180,5.5,8.0,Loamy;Sandy Loam;Clay;Black,1,legume,10,80,15,80,15,100
+mungbean,Kharif;Zaid,Rajasthan;Maharashtra;Karnataka;Andhra Pradesh;Telangana;Uttar Pradesh;Madhya Pradesh;Gujarat,25,38,25,80,15,130,5.5,7.5,Sandy Loam;Loamy,1,legume,10,80,15,80,15,100
+blackgram,Kharif;Rabi,Andhra Pradesh;Telangana;Tamil Nadu;Karnataka;Madhya Pradesh;Maharashtra;Uttar Pradesh;Odisha,22,35,30,85,25,160,5.5,7.5,Loamy;Clay Loam;Sandy Loam,1,legume,10,80,15,80,15,100
+lentil,Rabi,Uttar Pradesh;Madhya Pradesh;Bihar;West Bengal;Jharkhand,10,25,25,70,10,80,6.0,8.0,Loamy;Clay Loam;Silty,1,legume,10,80,15,80,15,100
+groundnut,Kharif;Rabi,Gujarat;Andhra Pradesh;Tamil Nadu;Karnataka;Maharashtra;Rajasthan;Telangana,20,35,30,80,30,180,5.5,7.5,Sandy;Sandy Loam;Loamy,2,oilseed_legume,10,80,15,80,20,120
+soybean,Kharif,Madhya Pradesh;Maharashtra;Rajasthan;Karnataka;Telangana,20,32,40,90,50,220,5.5,7.5,Loamy;Clay Loam;Black,2,legume,10,80,15,80,20,120
+mustard,Rabi,Rajasthan;Haryana;Uttar Pradesh;Madhya Pradesh;Gujarat;West Bengal;Assam,10,28,20,70,5,80,5.5,8.0,Loamy;Sandy Loam;Clay Loam,2,oilseed,20,100,15,80,15,100
+sesame,Kharif;Zaid,Gujarat;Rajasthan;Madhya Pradesh;Uttar Pradesh;Tamil Nadu;Andhra Pradesh;Karnataka;West Bengal,25,38,20,75,15,120,5.5,8.0,Sandy Loam;Loamy,1,oilseed,10,80,10,70,10,90
+sunflower,Kharif;Rabi;Zaid,Karnataka;Maharashtra;Andhra Pradesh;Telangana;Tamil Nadu,18,35,25,80,20,140,6.0,8.0,Loamy;Clay Loam;Sandy Loam,2,oilseed,20,100,15,80,15,100
+cotton,Kharif,Gujarat;Maharashtra;Telangana;Andhra Pradesh;Karnataka;Madhya Pradesh;Punjab;Haryana;Rajasthan,21,35,30,85,40,220,5.5,8.0,Black;Clay;Clay Loam;Loamy,2,fibre,30,120,15,80,20,120
+sugarcane,Kharif;Year-round,Uttar Pradesh;Maharashtra;Karnataka;Tamil Nadu;Andhra Pradesh;Telangana;Gujarat;Bihar;Haryana;Punjab,20,35,40,90,80,350,6.0,8.0,Loamy;Clay Loam;Silty,3,cereal_like,50,140,20,90,30,140
+jute,Kharif,West Bengal;Assam;Bihar;Odisha;Meghalaya,24,35,60,100,100,400,5.0,7.5,Loamy;Silty;Clay Loam,2,fibre,30,120,15,80,15,100
+potato,Rabi,Uttar Pradesh;West Bengal;Bihar;Punjab;Gujarat;Madhya Pradesh;Karnataka,12,25,40,85,10,100,5.0,6.8,Loamy;Sandy Loam,3,tuber,40,140,20,100,30,150
+onion,Rabi;Kharif;Zaid,Maharashtra;Karnataka;Madhya Pradesh;Gujarat;Rajasthan;Uttar Pradesh;Tamil Nadu,13,30,30,75,10,100,6.0,7.5,Loamy;Sandy Loam,2,vegetable,30,120,15,80,20,120
+tomato,Kharif;Rabi;Zaid,Karnataka;Maharashtra;Andhra Pradesh;Telangana;Madhya Pradesh;Gujarat;Tamil Nadu;Uttar Pradesh,18,32,40,85,20,150,5.5,7.5,Loamy;Sandy Loam;Clay Loam,3,vegetable,30,120,20,100,20,120
+chilli,Kharif;Rabi,Andhra Pradesh;Telangana;Karnataka;Maharashtra;Tamil Nadu;Madhya Pradesh,20,32,35,80,30,160,5.5,7.5,Loamy;Sandy Loam;Clay Loam,2,vegetable,30,120,20,100,20,120
+watermelon,Zaid,Karnataka;Andhra Pradesh;Telangana;Tamil Nadu;Maharashtra;Gujarat;Rajasthan;Uttar Pradesh,24,38,25,75,5,90,5.5,7.5,Sandy;Sandy Loam;Loamy,2,cucurbit,20,100,15,80,15,100
+muskmelon,Zaid,Rajasthan;Uttar Pradesh;Gujarat;Haryana;Punjab;Maharashtra;Karnataka;Andhra Pradesh;Telangana,25,40,20,65,5,70,6.0,7.5,Sandy;Sandy Loam;Loamy,2,cucurbit,20,100,15,80,15,100
+cucumber,Zaid;Kharif,Karnataka;Uttar Pradesh;West Bengal;Maharashtra;Andhra Pradesh;Tamil Nadu;Assam,20,32,40,85,20,130,5.5,7.5,Loamy;Sandy Loam,2,cucurbit,20,100,15,80,15,100
+banana,Year-round,Tamil Nadu;Maharashtra;Gujarat;Andhra Pradesh;Karnataka;Kerala;Assam;Bihar,20,35,50,95,70,300,5.5,7.5,Loamy;Clay Loam;Silty,3,fruit,40,140,20,100,40,160
+mango,Year-round,Uttar Pradesh;Andhra Pradesh;Telangana;Karnataka;Maharashtra;Gujarat;Bihar;West Bengal;Tamil Nadu,22,38,25,80,30,180,5.5,8.0,Loamy;Sandy Loam;Clay Loam,2,fruit,20,100,15,80,20,120
+coconut,Year-round,Kerala;Tamil Nadu;Karnataka;Andhra Pradesh;Goa;Maharashtra;Odisha;West Bengal,22,34,60,100,100,450,5.0,8.0,Sandy;Loamy;Silty,3,plantation,30,120,15,80,40,160
+papaya,Year-round,Andhra Pradesh;Telangana;Karnataka;Maharashtra;Gujarat;Tamil Nadu;Bihar,22,35,40,85,30,180,5.5,7.5,Loamy;Sandy Loam,2,fruit,30,120,20,90,30,140
+pomegranate,Year-round,Maharashtra;Karnataka;Gujarat;Rajasthan;Andhra Pradesh,20,38,20,70,20,120,6.0,8.0,Sandy Loam;Loamy;Black,2,fruit,20,100,15,80,20,120
+grapes,Year-round,Maharashtra;Karnataka;Tamil Nadu;Telangana,15,35,25,70,10,100,6.0,8.0,Sandy Loam;Loamy,2,fruit,20,100,15,80,20,120
+coffee,Year-round,Karnataka;Kerala;Tamil Nadu,15,30,60,95,100,350,5.0,6.5,Loamy;Silty,2,plantation,30,120,15,80,30,130
+tea,Year-round,Assam;West Bengal;Kerala;Tamil Nadu;Tripura;Arunachal Pradesh,18,30,65,100,120,500,4.5,5.8,Loamy;Silty,3,plantation,30,120,15,80,30,130
+arecanut,Year-round,Karnataka;Kerala;Assam;Meghalaya,20,35,60,100,120,500,5.0,7.0,Loamy;Silty;Clay Loam,3,plantation,30,120,15,80,30,130
+turmeric,Kharif,Telangana;Andhra Pradesh;Tamil Nadu;Karnataka;Maharashtra;Odisha,20,35,50,95,80,300,5.5,7.5,Loamy;Sandy Loam,3,spice,30,120,20,90,30,140
+ginger,Kharif,Kerala;Karnataka;Meghalaya;Assam;Odisha;Sikkim,20,32,60,100,100,400,5.5,7.0,Loamy;Silty,3,spice,30,120,20,90,30,140
+horsegram,Kharif;Rabi,Karnataka;Andhra Pradesh;Telangana;Tamil Nadu;Odisha;Maharashtra,20,35,20,75,10,100,5.5,8.0,Sandy Loam;Loamy;Red,1,legume,10,80,10,70,10,90
+barley,Rabi,Rajasthan;Uttar Pradesh;Haryana;Punjab;Madhya Pradesh;Himachal Pradesh;Uttarakhand,10,25,20,70,5,80,6.0,8.0,Loamy;Sandy Loam;Silty,2,cereal,30,120,15,80,15,100
+peas,Rabi,Uttar Pradesh;Madhya Pradesh;Bihar;Punjab;Haryana;Himachal Pradesh;West Bengal,10,25,30,75,10,90,6.0,7.5,Loamy;Silty;Clay Loam,2,legume,10,80,15,80,15,100
+castor,Kharif,Gujarat;Rajasthan;Andhra Pradesh;Telangana;Karnataka,20,35,20,75,20,150,5.5,8.0,Sandy Loam;Loamy;Black,1,oilseed,20,100,15,80,15,100
+safflower,Rabi,Maharashtra;Karnataka;Telangana;Andhra Pradesh;Madhya Pradesh,15,30,20,65,5,70,6.0,8.0,Black;Clay;Clay Loam,1,oilseed,20,100,15,80,15,100
+linseed,Rabi,Madhya Pradesh;Uttar Pradesh;Bihar;Chhattisgarh;Maharashtra,10,28,25,70,10,80,5.5,7.5,Loamy;Clay Loam,1,oilseed,20,100,15,80,15,100
+cowpea,Kharif;Zaid,Karnataka;Tamil Nadu;Kerala;Andhra Pradesh;Telangana;Rajasthan;Maharashtra,22,35,30,80,20,150,5.5,7.5,Sandy Loam;Loamy,1,legume,10,80,15,80,15,100
+garlic,Rabi,Madhya Pradesh;Rajasthan;Gujarat;Uttar Pradesh;Maharashtra;Karnataka,12,25,30,75,5,70,6.0,7.5,Loamy;Sandy Loam,2,vegetable,30,120,15,80,20,120
