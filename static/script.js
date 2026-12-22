@@ -1,8 +1,10 @@
 // =====================================
-// FARMSHIFT AI — DASHBOARD CONTROLLER
+// FARMSHIFT AI — FRONTEND CONTROLLER
+// Preserves 100% of existing API integration & syncs live data to 3D scenes
 // =====================================
 
 let farmerLocation = null;
+let cropFillTarget = "current";
 
 function setStatus(element, text, tone) {
     if (!element) return;
@@ -13,13 +15,100 @@ function setStatus(element, text, tone) {
     }
 }
 
+function getActiveSoilValues() {
+    const selectedMethod = document.querySelector('input[name="soilMethod"]:checked')?.value || "manual";
+    if (selectedMethod === "manual") {
+        return {
+            n: document.getElementById("nitrogen").value.trim(),
+            p: document.getElementById("phosphorus").value.trim(),
+            k: document.getElementById("potassium").value.trim(),
+            ph: document.getElementById("soilPH").value.trim(),
+        };
+    }
+    return {
+        n: document.getElementById("extractedNitrogen").value.trim(),
+        p: document.getElementById("extractedPhosphorus").value.trim(),
+        k: document.getElementById("extractedPotassium").value.trim(),
+        ph: document.getElementById("extractedPH").value.trim(),
+    };
+}
+
+function syncLiveHud() {
+    const soil = getActiveSoilValues();
+    const soilType = document.getElementById("soilType").value || "";
+    const water = document.getElementById("waterAvailability").value || "";
+    const seasonSel = document.getElementById("season");
+    const seasonText = seasonSel.value === "Not sure" ? "Auto detect" : seasonSel.value;
+    const currentCrop = document.getElementById("currentCrop").value.trim();
+
+    // Hero floating soil HUD
+    document.getElementById("heroPh").textContent = soil.ph ? `Soil pH: ${soil.ph}` : "Soil pH: --";
+    document.getElementById("heroNpk").textContent = `NPK: ${soil.n || "--"} / ${soil.p || "--"} / ${soil.k || "--"}`;
+
+    // 3D Farmland HUD
+    document.getElementById("twinPh").textContent = soil.ph || "--";
+    document.getElementById("twinN").textContent = soil.n || "--";
+    document.getElementById("twinP").textContent = soil.p || "--";
+    document.getElementById("twinK").textContent = soil.k || "--";
+    document.getElementById("twinSoilType").textContent = soilType || "--";
+    document.getElementById("twinWater").textContent = water || "--";
+    document.getElementById("twinSeason").textContent = seasonText || "--";
+    document.getElementById("twinCrop").textContent = currentCrop || "--";
+
+    // 3D Isometric Soil Strata Badges & Dynamic Topsoil Tint
+    document.getElementById("soilVizN").textContent = soil.n || "--";
+    document.getElementById("soilVizP").textContent = soil.p || "--";
+    document.getElementById("soilVizK").textContent = soil.k || "--";
+    document.getElementById("soilVizPh").textContent = soil.ph || "--";
+
+    const soilLayerTop = document.getElementById("soilLayerTop");
+    const soilVizLabel = document.getElementById("soilVizLabel");
+    const phNum = Number(soil.ph);
+    if (soil.ph && Number.isFinite(phNum)) {
+        if (phNum < 5.8) {
+            soilLayerTop.style.background = "linear-gradient(180deg, #7c2d12, #9a3412)";
+            soilVizLabel.textContent = `Acidic soil profile (pH ${phNum})`;
+        } else if (phNum > 7.8) {
+            soilLayerTop.style.background = "linear-gradient(180deg, #4b5563, #374151)";
+            soilVizLabel.textContent = `Alkaline soil profile (pH ${phNum})`;
+        } else {
+            soilLayerTop.style.background = "linear-gradient(180deg, #3f2814, #14532d)";
+            soilVizLabel.textContent = `Balanced soil pH zone (${phNum})`;
+        }
+    } else if (soil.n || soil.p || soil.k) {
+        soilVizLabel.textContent = "Add Soil pH to highlight acidity zone";
+    } else {
+        soilLayerTop.style.background = "linear-gradient(180deg, #3f2814, #5c3a1e)";
+        soilVizLabel.textContent = "Enter NPK & pH to preview nutrient balance";
+    }
+
+    // Readiness progress
+    const gpsOk = Boolean(farmerLocation);
+    const soilOk = Boolean(soil.n && soil.p && soil.k && soil.ph);
+    const priorityOk = document.querySelectorAll('input[name="priority"]:checked').length > 0;
+    const pct = Math.round(([gpsOk, soilOk, priorityOk].filter(Boolean).length / 3) * 100);
+    document.getElementById("readinessPercent").textContent = `${pct}%`;
+    document.getElementById("readinessBar").style.width = `${pct}%`;
+
+    // Sync into 3D scene if loaded
+    if (window.FarmShift3D && typeof window.FarmShift3D.updateSoil === "function") {
+        window.FarmShift3D.updateSoil({
+            n: soil.n ? Number(soil.n) : null,
+            p: soil.p ? Number(soil.p) : null,
+            k: soil.k ? Number(soil.k) : null,
+            ph: soil.ph ? Number(soil.ph) : null,
+            type: soilType || null,
+        });
+    }
+}
+
 function populateExtractedFields(soilData) {
     if (!soilData) return;
     document.getElementById("extractedNitrogen").value = soilData.nitrogen ?? "";
     document.getElementById("extractedPhosphorus").value = soilData.phosphorus ?? "";
     document.getElementById("extractedPotassium").value = soilData.potassium ?? "";
     document.getElementById("extractedPH").value = soilData.ph ?? "";
-    updateReadiness();
+    syncLiveHud();
 }
 
 function renderSuggestionItem(item) {
@@ -124,93 +213,93 @@ function renderTopBreakdown(details) {
 
 
 // =====================================
-// 1. SIDEBAR, READINESS & PRINT ACTIONS
+// 1. NAV, 3D CONTROLS, CROP CARDS & PRINT
 // =====================================
 
-const sidebar = document.getElementById("sidebar");
-const sidebarBackdrop = document.getElementById("sidebarBackdrop");
-const menuToggleBtn = document.getElementById("menuToggleBtn");
-const sidebarCloseBtn = document.getElementById("sidebarCloseBtn");
-
-function closeSidebar() {
-    sidebar.classList.remove("is-open");
-    sidebarBackdrop.classList.remove("is-open");
-}
-
-if (menuToggleBtn) {
-    menuToggleBtn.addEventListener("click", () => {
-        sidebar.classList.add("is-open");
-        sidebarBackdrop.classList.add("is-open");
+const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+const mainNav = document.getElementById("mainNav");
+if (mobileMenuBtn && mainNav) {
+    mobileMenuBtn.addEventListener("click", () => {
+        const open = mainNav.classList.toggle("is-open");
+        mobileMenuBtn.setAttribute("aria-expanded", String(open));
     });
 }
-if (sidebarCloseBtn) sidebarCloseBtn.addEventListener("click", closeSidebar);
-if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeSidebar);
 
-const navItems = document.querySelectorAll(".sidebar-nav .nav-item");
-navItems.forEach((link) => {
+const navLinks = document.querySelectorAll(".main-nav .nav-link");
+navLinks.forEach((link) => {
     link.addEventListener("click", () => {
-        navItems.forEach((n) => n.classList.remove("is-active"));
+        navLinks.forEach((l) => l.classList.remove("is-active"));
         link.classList.add("is-active");
-        closeSidebar();
+        if (mainNav) mainNav.classList.remove("is-open");
     });
 });
 
-function hasSoilInputs() {
-    const selectedMethod = document.querySelector('input[name="soilMethod"]:checked')?.value || "manual";
-    const ids = selectedMethod === "manual"
-        ? ["nitrogen", "phosphorus", "potassium", "soilPH"]
-        : ["extractedNitrogen", "extractedPhosphorus", "extractedPotassium", "extractedPH"];
-    return ids.every((id) => document.getElementById(id).value.trim() !== "");
+// 3D Farmland Controls
+const farmResetCamBtn = document.getElementById("farmResetCamBtn");
+const farmAutoRotateBtn = document.getElementById("farmAutoRotateBtn");
+if (farmResetCamBtn) {
+    farmResetCamBtn.addEventListener("click", () => {
+        if (window.FarmShift3D) window.FarmShift3D.resetFarmCamera();
+    });
+}
+if (farmAutoRotateBtn) {
+    farmAutoRotateBtn.addEventListener("click", () => {
+        if (window.FarmShift3D) {
+            const rotating = window.FarmShift3D.toggleFarmAutoRotate();
+            farmAutoRotateBtn.textContent = rotating ? "Pause Rotation" : "Resume Rotation";
+        }
+    });
 }
 
-function updateReadiness() {
-    const gpsOk = Boolean(farmerLocation);
-    const soilOk = hasSoilInputs();
-    const priorityCount = document.querySelectorAll('input[name="priority"]:checked').length;
-    const priorityOk = priorityCount > 0;
+// 3D Crop Illustration Quick-Pick Cards
+document.querySelectorAll("[data-fill-target]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        cropFillTarget = btn.dataset.fillTarget;
+        document.querySelectorAll("[data-fill-target]").forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+    });
+});
 
-    const completed = [gpsOk, soilOk, priorityOk].filter(Boolean).length;
-    const pct = Math.round((completed / 3) * 100);
+document.querySelectorAll(".crop-pick-card").forEach((card) => {
+    card.addEventListener("click", () => {
+        const cropName = card.dataset.crop;
+        if (cropFillTarget === "current") {
+            document.getElementById("currentCrop").value = cropName;
+        } else {
+            const prevIds = ["previousCrop1", "previousCrop2", "previousCrop3", "previousCrop4", "previousCrop5"];
+            const emptyId = prevIds.find((id) => !document.getElementById(id).value.trim()) || "previousCrop1";
+            document.getElementById(emptyId).value = cropName;
+        }
+        document.querySelectorAll(".crop-pick-card").forEach((c) => c.classList.remove("is-picked"));
+        card.classList.add("is-picked");
+        syncLiveHud();
+    });
+});
 
-    document.getElementById("readinessPercent").textContent = `${pct}%`;
-    document.getElementById("readinessBar").style.width = `${pct}%`;
-
-    document.getElementById("checkGps").classList.toggle("is-done", gpsOk);
-    document.getElementById("checkSoil").classList.toggle("is-done", soilOk);
-    document.getElementById("checkPriority").classList.toggle("is-done", priorityOk);
-
-    const navDotLocation = document.getElementById("navDotLocation");
-    if (navDotLocation) navDotLocation.classList.toggle("is-ready", gpsOk);
-
-    const navPriorityCount = document.getElementById("navPriorityCount");
-    if (navPriorityCount) {
-        navPriorityCount.textContent = String(priorityCount);
-        navPriorityCount.classList.toggle("has-items", priorityOk);
-    }
-}
-
+// Live HUD listeners
 [
     "nitrogen", "phosphorus", "potassium", "soilPH",
     "extractedNitrogen", "extractedPhosphorus", "extractedPotassium", "extractedPH",
+    "soilType", "waterAvailability", "season", "currentCrop",
 ].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener("input", updateReadiness);
+    if (el) {
+        el.addEventListener("input", syncLiveHud);
+        el.addEventListener("change", syncLiveHud);
+    }
 });
 
 document.querySelectorAll('input[name="priority"]').forEach((box) => {
-    box.addEventListener("change", updateReadiness);
+    box.addEventListener("change", syncLiveHud);
 });
 
-function triggerPrintReport() {
-    window.print();
-}
-
-const printReportBtn = document.getElementById("printReportBtn");
+// Print / Save PDF buttons
 const topPrintBtn = document.getElementById("topPrintBtn");
-if (printReportBtn) printReportBtn.addEventListener("click", triggerPrintReport);
-if (topPrintBtn) topPrintBtn.addEventListener("click", triggerPrintReport);
+const printReportBtn = document.getElementById("printReportBtn");
+if (topPrintBtn) topPrintBtn.addEventListener("click", () => window.print());
+if (printReportBtn) printReportBtn.addEventListener("click", () => window.print());
 
-updateReadiness();
+syncLiveHud();
 
 
 // =====================================
@@ -236,10 +325,16 @@ document.getElementById("locationBtn").addEventListener("click", function () {
 
             document.getElementById("latitude").textContent = latitude.toFixed(5);
             document.getElementById("longitude").textContent = longitude.toFixed(5);
-            document.getElementById("kpiGps").textContent = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
-            document.getElementById("kpiGpsSub").textContent = "GPS coordinates locked";
+            document.getElementById("heroGpsText").textContent = `GPS: ${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+            document.getElementById("heroGpsDot").classList.add("is-ready");
+            document.getElementById("satBeaconText").textContent = `Beacon locked: ${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+
+            if (window.FarmShift3D) {
+                window.FarmShift3D.setFarmLocation(latitude, longitude);
+            }
+
             setStatus(status, "Location detected successfully!", "success");
-            updateReadiness();
+            syncLiveHud();
         },
         function (error) {
             console.error("GPS Error:", error);
@@ -356,7 +451,7 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
             throw new Error(errors.filter(Boolean).join("\n"));
         }
 
-        // STEP 2: Submit farmer details & retrieve NASA POWER weather + region
+        // STEP 2: Retrieve NASA POWER weather + region
         setStatus(message, "Retrieving NASA POWER weather data...", "info");
         const response = await fetch("/api/farmer-data", {
             method: "POST",
@@ -370,6 +465,35 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
         }
         if (!data.weather_data) {
             throw new Error("Weather information was not received from the server.");
+        }
+
+        // Populate live Satellite & Hero weather telemetry immediately
+        const w = data.weather_data;
+        document.getElementById("heroTemp").textContent = `Temp: ${w.average_temperature} °C`;
+        document.getElementById("heroRain").textContent = `Rainfall (30d): ${w.total_rainfall} mm`;
+        document.getElementById("satTemp").textContent = `${w.average_temperature} °C`;
+        document.getElementById("satHumidity").textContent = `${w.average_humidity} %`;
+        document.getElementById("satRain").textContent = `${w.total_rainfall} mm`;
+        document.getElementById("satSolar").textContent =
+            w.average_solar_radiation !== undefined ? `${w.average_solar_radiation} MJ/m²` : "--";
+        document.getElementById("satWind").textContent =
+            w.average_wind_speed !== undefined ? `${w.average_wind_speed} m/s` : "--";
+        const satRegionParts = [
+            farmerData.district || (data.region && data.region.district),
+            farmerData.state || (data.region && data.region.state),
+        ].filter(Boolean);
+        document.getElementById("satLocation").textContent = satRegionParts.length
+            ? satRegionParts.join(", ")
+            : `${farmerLocation.latitude.toFixed(2)}, ${farmerLocation.longitude.toFixed(2)}`;
+        document.getElementById("satWindow").textContent =
+            w.period_start && w.period_end ? `${w.period_start} to ${w.period_end}` : "Window: 30 days";
+
+        if (window.FarmShift3D) {
+            window.FarmShift3D.updateWeather({
+                temp: w.average_temperature,
+                humidity: w.average_humidity,
+                rain: w.total_rainfall,
+            });
         }
 
         // STEP 3: Rank India-aware crop suitability profiles
@@ -398,7 +522,7 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
             throw new Error("Server did not return a recommended crop.");
         }
 
-        // STEP 4: Populate recommendation dashboard
+        // STEP 4: Show recommendation results + trigger 3D growing crop
         const topItem = (cropResult.suggestions || [])[0] || null;
         const generatedTime = new Date().toLocaleString("en-IN", {
             dateStyle: "medium",
@@ -407,20 +531,14 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
 
         recommendationSection.style.display = "block";
         recommendedCrop.textContent = cropResult.recommended_crop;
+        document.getElementById("crop3dTag").textContent = `3D View: ${cropResult.recommended_crop}`;
+        document.getElementById("topScoreBadge").textContent = topItem ? `${topItem.score}%` : "--%";
         document.getElementById("reportGeneratedAt").textContent = `Report generated: ${generatedTime}`;
         document.getElementById("printReportDate").textContent = `Generated: ${generatedTime}`;
 
-        const topScoreText = topItem ? `${topItem.score}%` : "--%";
-        document.getElementById("topScoreBadge").textContent = topScoreText;
-        document.getElementById("kpiTopCrop").textContent = cropResult.recommended_crop;
-        document.getElementById("kpiTopScore").textContent = topItem
-            ? `Suitability score ${topItem.score}%`
-            : "Screening score";
-        document.getElementById("kpiTemp").textContent = `${data.weather_data.average_temperature} °C`;
-        document.getElementById("kpiRain").textContent = `${data.weather_data.total_rainfall} mm`;
-        document.getElementById("kpiPh").textContent = soilResult.soil_data.ph;
-        document.getElementById("kpiNpk").textContent =
-            `N ${soilResult.soil_data.nitrogen} / P ${soilResult.soil_data.phosphorus} / K ${soilResult.soil_data.potassium}`;
+        if (window.FarmShift3D) {
+            window.FarmShift3D.showRecommendedCrop(cropResult.recommended_crop);
+        }
 
         const suggestionList = document.getElementById("cropSuggestions");
         suggestionList.innerHTML = "";
@@ -432,9 +550,7 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
 
         const modelWarning = document.getElementById("modelWarning");
         const allWarnings = [...(cropResult.warnings || [])];
-        if (data.location_warning) {
-            allWarnings.push(data.location_warning);
-        }
+        if (data.location_warning) allWarnings.push(data.location_warning);
         modelWarning.textContent = allWarnings.join(" ");
 
         // Soil dashboard
@@ -444,35 +560,24 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
         document.getElementById("dashPH").textContent = soilResult.soil_data.ph;
 
         // Weather dashboard
-        document.getElementById("dashTemperature").textContent =
-            `${data.weather_data.average_temperature} °C`;
-        document.getElementById("dashHumidity").textContent =
-            `${data.weather_data.average_humidity} %`;
-        document.getElementById("dashRainfall").textContent =
-            `${data.weather_data.total_rainfall} mm`;
+        document.getElementById("dashTemperature").textContent = `${w.average_temperature} °C`;
+        document.getElementById("dashHumidity").textContent = `${w.average_humidity} %`;
+        document.getElementById("dashRainfall").textContent = `${w.total_rainfall} mm`;
         document.getElementById("dashSolar").textContent =
-            data.weather_data.average_solar_radiation !== undefined
-                ? `${data.weather_data.average_solar_radiation} MJ/m²/day`
-                : "--";
+            w.average_solar_radiation !== undefined ? `${w.average_solar_radiation} MJ/m²/day` : "--";
         document.getElementById("dashWind").textContent =
-            data.weather_data.average_wind_speed !== undefined
-                ? `${data.weather_data.average_wind_speed} m/s`
-                : "--";
+            w.average_wind_speed !== undefined ? `${w.average_wind_speed} m/s` : "--";
         document.getElementById("dashPeriod").textContent =
-            data.weather_data.period_start && data.weather_data.period_end
-                ? `${data.weather_data.period_start} to ${data.weather_data.period_end}`
-                : "--";
+            w.period_start && w.period_end ? `${w.period_start} to ${w.period_end}` : "--";
 
         // Farm details dashboard
         const regionParts = [cropResult.district, cropResult.state].filter(Boolean);
         document.getElementById("dashRegion").textContent =
             regionParts.length ? regionParts.join(", ") : "India-wide (unspecified)";
-        document.getElementById("dashLandArea").textContent =
-            `${data.farmer_data.land_area} acres`;
+        document.getElementById("dashLandArea").textContent = `${data.farmer_data.land_area} acres`;
         document.getElementById("dashSoilType").textContent = farmerData.soil_type;
         document.getElementById("dashWater").textContent = farmerData.water_availability;
-        document.getElementById("dashSeason").textContent =
-            cropResult.season_used || farmerData.season;
+        document.getElementById("dashSeason").textContent = cropResult.season_used || farmerData.season;
 
         // Explanation
         document.getElementById("aiExplanation").textContent =
@@ -484,10 +589,9 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
         recommendationStatus.textContent =
             cropResult.message || "Crop recommendation generated successfully!";
 
-        // Enable topbar Export PDF button now that a report exists
         if (topPrintBtn) {
             topPrintBtn.disabled = false;
-            topPrintBtn.title = "Print or save this recommendation report as PDF";
+            topPrintBtn.title = "Print or save this report as PDF";
         }
 
         // STEP 5: Crop rotation analysis
@@ -503,9 +607,7 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
             });
             const rotationData = await rotationResponse.json();
             if (!rotationResponse.ok) {
-                throw new Error(
-                    rotationData.message || "Crop rotation analysis failed."
-                );
+                throw new Error(rotationData.message || "Crop rotation analysis failed.");
             }
 
             const rotationResult = rotationData.rotation_result;
@@ -545,14 +647,11 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
             2
         );
 
-        navItems.forEach((n) => n.classList.remove("is-active"));
-        const resultsNav = document.getElementById("navResultsLink");
-        if (resultsNav) resultsNav.classList.add("is-active");
+        navLinks.forEach((l) => l.classList.remove("is-active"));
+        const resNav = document.getElementById("navResultsLink");
+        if (resNav) resNav.classList.add("is-active");
 
-        recommendationSection.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-        });
+        recommendationSection.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
         setStatus(message, error.message, "error");
         console.error("FarmShift AI Error:", error);
@@ -571,20 +670,17 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
 const soilMethodOptions = document.querySelectorAll('input[name="soilMethod"]');
 const manualSoilSection = document.getElementById("manualSoilSection");
 const soilUploadSection = document.getElementById("soilUploadSection");
-const kpiSoilMode = document.getElementById("kpiSoilMode");
 
 soilMethodOptions.forEach((option) => {
     option.addEventListener("change", function () {
         if (this.value === "manual") {
             manualSoilSection.style.display = "block";
             soilUploadSection.style.display = "none";
-            if (kpiSoilMode) kpiSoilMode.textContent = "Manual";
         } else {
             manualSoilSection.style.display = "none";
             soilUploadSection.style.display = "block";
-            if (kpiSoilMode) kpiSoilMode.textContent = "OCR Scan";
         }
-        updateReadiness();
+        syncLiveHud();
     });
 });
 
@@ -662,7 +758,6 @@ extractSoilBtn.addEventListener("click", async function () {
         });
         const data = await response.json();
 
-        // Populate any partial values OCR managed to read even on 422.
         populateExtractedFields(data.soil_data);
 
         if (!response.ok) {
