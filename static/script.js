@@ -1,10 +1,11 @@
 // =====================================
-// 1. STORE FARMER GPS COORDINATES
+// FARMSHIFT AI — DASHBOARD CONTROLLER
 // =====================================
 
 let farmerLocation = null;
 
 function setStatus(element, text, tone) {
+    if (!element) return;
     element.textContent = text;
     element.classList.remove("is-error", "is-info", "is-success", "is-warning");
     if (tone) {
@@ -18,6 +19,7 @@ function populateExtractedFields(soilData) {
     document.getElementById("extractedPhosphorus").value = soilData.phosphorus ?? "";
     document.getElementById("extractedPotassium").value = soilData.potassium ?? "";
     document.getElementById("extractedPH").value = soilData.ph ?? "";
+    updateReadiness();
 }
 
 function renderSuggestionItem(item) {
@@ -77,6 +79,139 @@ function renderSuggestionItem(item) {
     return li;
 }
 
+function renderTopBreakdown(details) {
+    const container = document.getElementById("topBreakdownBars");
+    if (!container) return;
+    container.innerHTML = "";
+    if (!details) return;
+
+    const rows = [
+        ["Weather Fit (35%)", details.weather_fit, "is-sky"],
+        ["Soil NPK & pH (30%)", details.soil_fit, ""],
+        ["Soil Texture (10%)", details.soil_type_fit, "is-amber"],
+        ["Water Access (10%)", details.water_fit, "is-lime"],
+        ["Rotation Fit (10%)", details.rotation_fit, "is-violet"],
+    ];
+
+    rows.forEach(([label, value, colorClass]) => {
+        if (value === undefined || value === null) return;
+        const pct = Math.max(0, Math.min(100, Number(value) || 0));
+
+        const row = document.createElement("div");
+        row.className = "breakdown-row";
+
+        const head = document.createElement("div");
+        head.className = "breakdown-head";
+        const lbl = document.createElement("span");
+        lbl.textContent = label;
+        const val = document.createElement("strong");
+        val.textContent = `${value}%`;
+        head.appendChild(lbl);
+        head.appendChild(val);
+
+        const track = document.createElement("div");
+        track.className = "breakdown-track";
+        const fill = document.createElement("div");
+        fill.className = `breakdown-fill ${colorClass}`.trim();
+        fill.style.width = `${pct}%`;
+        track.appendChild(fill);
+
+        row.appendChild(head);
+        row.appendChild(track);
+        container.appendChild(row);
+    });
+}
+
+
+// =====================================
+// 1. SIDEBAR, READINESS & PRINT ACTIONS
+// =====================================
+
+const sidebar = document.getElementById("sidebar");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+const menuToggleBtn = document.getElementById("menuToggleBtn");
+const sidebarCloseBtn = document.getElementById("sidebarCloseBtn");
+
+function closeSidebar() {
+    sidebar.classList.remove("is-open");
+    sidebarBackdrop.classList.remove("is-open");
+}
+
+if (menuToggleBtn) {
+    menuToggleBtn.addEventListener("click", () => {
+        sidebar.classList.add("is-open");
+        sidebarBackdrop.classList.add("is-open");
+    });
+}
+if (sidebarCloseBtn) sidebarCloseBtn.addEventListener("click", closeSidebar);
+if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeSidebar);
+
+const navItems = document.querySelectorAll(".sidebar-nav .nav-item");
+navItems.forEach((link) => {
+    link.addEventListener("click", () => {
+        navItems.forEach((n) => n.classList.remove("is-active"));
+        link.classList.add("is-active");
+        closeSidebar();
+    });
+});
+
+function hasSoilInputs() {
+    const selectedMethod = document.querySelector('input[name="soilMethod"]:checked')?.value || "manual";
+    const ids = selectedMethod === "manual"
+        ? ["nitrogen", "phosphorus", "potassium", "soilPH"]
+        : ["extractedNitrogen", "extractedPhosphorus", "extractedPotassium", "extractedPH"];
+    return ids.every((id) => document.getElementById(id).value.trim() !== "");
+}
+
+function updateReadiness() {
+    const gpsOk = Boolean(farmerLocation);
+    const soilOk = hasSoilInputs();
+    const priorityCount = document.querySelectorAll('input[name="priority"]:checked').length;
+    const priorityOk = priorityCount > 0;
+
+    const completed = [gpsOk, soilOk, priorityOk].filter(Boolean).length;
+    const pct = Math.round((completed / 3) * 100);
+
+    document.getElementById("readinessPercent").textContent = `${pct}%`;
+    document.getElementById("readinessBar").style.width = `${pct}%`;
+
+    document.getElementById("checkGps").classList.toggle("is-done", gpsOk);
+    document.getElementById("checkSoil").classList.toggle("is-done", soilOk);
+    document.getElementById("checkPriority").classList.toggle("is-done", priorityOk);
+
+    const navDotLocation = document.getElementById("navDotLocation");
+    if (navDotLocation) navDotLocation.classList.toggle("is-ready", gpsOk);
+
+    const navPriorityCount = document.getElementById("navPriorityCount");
+    if (navPriorityCount) {
+        navPriorityCount.textContent = String(priorityCount);
+        navPriorityCount.classList.toggle("has-items", priorityOk);
+    }
+}
+
+[
+    "nitrogen", "phosphorus", "potassium", "soilPH",
+    "extractedNitrogen", "extractedPhosphorus", "extractedPotassium", "extractedPH",
+].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", updateReadiness);
+});
+
+document.querySelectorAll('input[name="priority"]').forEach((box) => {
+    box.addEventListener("change", updateReadiness);
+});
+
+function triggerPrintReport() {
+    window.print();
+}
+
+const printReportBtn = document.getElementById("printReportBtn");
+const topPrintBtn = document.getElementById("topPrintBtn");
+if (printReportBtn) printReportBtn.addEventListener("click", triggerPrintReport);
+if (topPrintBtn) topPrintBtn.addEventListener("click", triggerPrintReport);
+
+updateReadiness();
+
 
 // =====================================
 // 2. DETECT FARMER LOCATION
@@ -101,7 +236,10 @@ document.getElementById("locationBtn").addEventListener("click", function () {
 
             document.getElementById("latitude").textContent = latitude.toFixed(5);
             document.getElementById("longitude").textContent = longitude.toFixed(5);
+            document.getElementById("kpiGps").textContent = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+            document.getElementById("kpiGpsSub").textContent = "GPS coordinates locked";
             setStatus(status, "Location detected successfully!", "success");
+            updateReadiness();
         },
         function (error) {
             console.error("GPS Error:", error);
@@ -130,6 +268,7 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
     const message = document.getElementById("message");
     const result = document.getElementById("result");
     const submitBtn = document.getElementById("submitBtn");
+    const submitBtnLabel = submitBtn.querySelector("span");
     const recommendationSection = document.getElementById("recommendationSection");
     const recommendationStatus = document.getElementById("recommendationStatus");
     const recommendedCrop = document.getElementById("recommendedCrop");
@@ -190,11 +329,12 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
     };
 
     submitBtn.disabled = true;
-    submitBtn.textContent = "Processing...";
+    if (submitBtnLabel) submitBtnLabel.textContent = "Analyzing...";
     setStatus(message, "", null);
     result.textContent = "";
     recommendationSection.style.display = "none";
     recommendedCrop.textContent = "--";
+    if (topPrintBtn) topPrintBtn.disabled = true;
 
     document.getElementById("rotationStatus").textContent =
         "Waiting for crop rotation analysis...";
@@ -258,9 +398,29 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
             throw new Error("Server did not return a recommended crop.");
         }
 
-        // STEP 4: Show recommendation dashboard only after success
+        // STEP 4: Populate recommendation dashboard
+        const topItem = (cropResult.suggestions || [])[0] || null;
+        const generatedTime = new Date().toLocaleString("en-IN", {
+            dateStyle: "medium",
+            timeStyle: "short",
+        });
+
         recommendationSection.style.display = "block";
         recommendedCrop.textContent = cropResult.recommended_crop;
+        document.getElementById("reportGeneratedAt").textContent = `Report generated: ${generatedTime}`;
+        document.getElementById("printReportDate").textContent = `Generated: ${generatedTime}`;
+
+        const topScoreText = topItem ? `${topItem.score}%` : "--%";
+        document.getElementById("topScoreBadge").textContent = topScoreText;
+        document.getElementById("kpiTopCrop").textContent = cropResult.recommended_crop;
+        document.getElementById("kpiTopScore").textContent = topItem
+            ? `Suitability score ${topItem.score}%`
+            : "Screening score";
+        document.getElementById("kpiTemp").textContent = `${data.weather_data.average_temperature} °C`;
+        document.getElementById("kpiRain").textContent = `${data.weather_data.total_rainfall} mm`;
+        document.getElementById("kpiPh").textContent = soilResult.soil_data.ph;
+        document.getElementById("kpiNpk").textContent =
+            `N ${soilResult.soil_data.nitrogen} / P ${soilResult.soil_data.phosphorus} / K ${soilResult.soil_data.potassium}`;
 
         const suggestionList = document.getElementById("cropSuggestions");
         suggestionList.innerHTML = "";
@@ -268,13 +428,14 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
             suggestionList.appendChild(renderSuggestionItem(item));
         });
 
+        renderTopBreakdown(topItem ? topItem.details : null);
+
         const modelWarning = document.getElementById("modelWarning");
         const allWarnings = [...(cropResult.warnings || [])];
         if (data.location_warning) {
             allWarnings.push(data.location_warning);
         }
         modelWarning.textContent = allWarnings.join(" ");
-        modelWarning.classList.toggle("is-warning", allWarnings.length > 0);
 
         // Soil dashboard
         document.getElementById("dashNitrogen").textContent = soilResult.soil_data.nitrogen;
@@ -322,6 +483,12 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
 
         recommendationStatus.textContent =
             cropResult.message || "Crop recommendation generated successfully!";
+
+        // Enable topbar Export PDF button now that a report exists
+        if (topPrintBtn) {
+            topPrintBtn.disabled = false;
+            topPrintBtn.title = "Print or save this recommendation report as PDF";
+        }
 
         // STEP 5: Crop rotation analysis
         setStatus(message, "Analyzing previous cropping history...", "info");
@@ -378,6 +545,10 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
             2
         );
 
+        navItems.forEach((n) => n.classList.remove("is-active"));
+        const resultsNav = document.getElementById("navResultsLink");
+        if (resultsNav) resultsNav.classList.add("is-active");
+
         recommendationSection.scrollIntoView({
             behavior: "smooth",
             block: "start",
@@ -388,7 +559,7 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
         recommendationStatus.textContent = "Unable to generate crop recommendation.";
     } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Submit Farmer Information";
+        if (submitBtnLabel) submitBtnLabel.textContent = "Submit Farmer Information";
     }
 });
 
@@ -400,16 +571,20 @@ document.getElementById("farmerForm").addEventListener("submit", async function 
 const soilMethodOptions = document.querySelectorAll('input[name="soilMethod"]');
 const manualSoilSection = document.getElementById("manualSoilSection");
 const soilUploadSection = document.getElementById("soilUploadSection");
+const kpiSoilMode = document.getElementById("kpiSoilMode");
 
 soilMethodOptions.forEach((option) => {
     option.addEventListener("change", function () {
         if (this.value === "manual") {
             manualSoilSection.style.display = "block";
             soilUploadSection.style.display = "none";
+            if (kpiSoilMode) kpiSoilMode.textContent = "Manual";
         } else {
             manualSoilSection.style.display = "none";
             soilUploadSection.style.display = "block";
+            if (kpiSoilMode) kpiSoilMode.textContent = "OCR Scan";
         }
+        updateReadiness();
     });
 });
 
@@ -476,7 +651,8 @@ extractSoilBtn.addEventListener("click", async function () {
     formData.append("soil_image", file);
 
     extractSoilBtn.disabled = true;
-    extractSoilBtn.textContent = "Extracting...";
+    const btnSpan = extractSoilBtn.querySelector("span");
+    if (btnSpan) btnSpan.textContent = "Extracting...";
     setStatus(ocrStatus, "Processing Soil Health Card...", "info");
 
     try {
@@ -503,6 +679,6 @@ extractSoilBtn.addEventListener("click", async function () {
         console.error("OCR Error:", error);
     } finally {
         extractSoilBtn.disabled = false;
-        extractSoilBtn.textContent = "Extract Soil Details";
+        if (btnSpan) btnSpan.textContent = "Extract Soil Details";
     }
 });
